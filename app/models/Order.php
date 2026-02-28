@@ -8,16 +8,19 @@ class Order {
         $this->db = getDB();
     }
 
-    /**
-     * Generate unique order reference e.g. ORD-2025-001
-     */
-    public function generateRef(): string {
-        $year  = date('Y');
-        $count = (int)$this->db->query(
-            "SELECT COUNT(*) FROM orders WHERE YEAR(created_at) = $year"
-        )->fetch_row()[0];
-        return sprintf('ORD-%s-%03d', $year, $count + 1);
-    }
+/**
+ * Generate unique order reference e.g. ORD-2025-001
+ */
+public function generateRef(): string {
+    $year = date('Y');
+    $stmt = $this->db->prepare(
+        "SELECT COUNT(*) FROM orders WHERE YEAR(created_at) = ?"
+    );
+    $stmt->bind_param("i", $year);
+    $stmt->execute();
+    $count = $stmt->get_result()->fetch_row()[0];
+    return sprintf("ORD-%d-%03d", $year, $count + 1);
+}
 
     public function getAll(int $limit = 0): array {
         $sql = '
@@ -29,7 +32,7 @@ class Order {
             ORDER BY o.created_at DESC
         ';
         if ($limit > 0) {
-            $sql .= " LIMIT $limit";
+            $sql .= " LIMIT " . (int)$limit;
         }
         return $this->db->query($sql)->fetch_all(MYSQLI_ASSOC);
     }
