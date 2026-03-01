@@ -1,20 +1,29 @@
 <?php
 // app/controllers/AuthController.php
 
-class AuthController {
+class AuthController
+{
 
     private User $userModel;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->userModel = new User();
     }
 
-    public function login(): void {
+    public function login(): void
+    {
+
+        if (!empty($_SESSION['user_id'])) {
+            header('Location: index.php?route=dashboard');
+            exit;
+        }
         $errors = [];
-        $email  = '';
+        $errors = [];
+        $email = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $email    = trim($_POST['email'] ?? '');
+            $email = trim($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
 
             // Server-side validation
@@ -27,10 +36,13 @@ class AuthController {
 
             if (empty($errors)) {
                 $user = $this->userModel->findByEmail($email);
-                if ($user && $this->userModel->verifyPassword($password, $user['password_hash'])) {
-                    $_SESSION['user_id']   = $user['id'];
+                if ($user && $this->userModel->verifyPassword(...)) {
+                    session_regenerate_id(true);
+
+                    $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['full_name'];
                     $_SESSION['user_role'] = $user['role'];
+
                     header('Location: index.php?route=dashboard');
                     exit;
                 } else {
@@ -48,7 +60,9 @@ class AuthController {
         require __DIR__ . '/../views/auth/login.php';
     }
 
-    public function logout(): void {
+    public function logout(): void
+    {
+        $_SESSION = [];
         session_destroy();
         header('Location: index.php?route=login');
         exit;
